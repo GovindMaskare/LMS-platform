@@ -8,6 +8,7 @@ import ApiError from "../utils/ApiError.js";
 // eslint-disable-next-line no-unused-vars
 const errorHandler = (err, req, res, next) => {
   let error = err;
+  console.error("API ERROR:", err);
 
   if (!(error instanceof ApiError)) {
     let statusCode = error.statusCode || 500;
@@ -51,7 +52,7 @@ const errorHandler = (err, req, res, next) => {
     success: false,
     message: error.message,
     ...(error.errors?.length ? { errors: error.errors } : {}),
-    ...(process.env.NODE_ENV === "development" ? { stack: err.stack } : {}),
+    ...(process.env.NODE_ENV === "production" ? { stack: err.stack } : {}),
   };
 
   return res.status(error.statusCode || 500).json(response);
