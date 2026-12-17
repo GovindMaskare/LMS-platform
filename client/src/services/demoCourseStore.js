@@ -5,3 +5,4 @@ export const saveDemoCourse = ({ title, description, category, price, level, mat
 export const enrollDemoCourse = (course) => { const enrollmentKey = "lms_demo_enrollments"; const enrolled = readEnrollments(); if (!enrolled.some((item) => item.courseId === course._id)) { enrolled.unshift({ courseId: course._id, title: course.title, enrolledAt: new Date().toISOString() }); localStorage.setItem(enrollmentKey, JSON.stringify(enrolled)); } return enrolled; };
 const readEnrollments = () => { try { return JSON.parse(localStorage.getItem("lms_demo_enrollments") || "[]"); } catch { return []; } };
 export const getDemoEnrollments = () => readEnrollments();
+   

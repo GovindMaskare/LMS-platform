@@ -15,6 +15,7 @@ import CurriculumPage from "./pages/courses/CurriculumPage.jsx";
 import StudentDashboardPage from "./pages/StudentDashboardPage.jsx";
 import AdminCourseUploadPage from "./pages/AdminCourseUploadPage.jsx";
 import AdminDashboardPage from "./pages/AdminDashboardPage.jsx";
+import VerifyEmailPage from "./pages/auth/VerifyEmailPage.jsx";
 
 function PlaceholderHome() {
   return (
@@ -40,6 +41,7 @@ function App() {
       <Route path="/" element={<PlaceholderHome />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/verify-email" element={<VerifyEmailPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
       <Route path="/courses" element={<CoursesPage />} />

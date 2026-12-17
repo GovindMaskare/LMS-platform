@@ -22,20 +22,99 @@ export const publicUser = (user) => ({
   bio: user.bio,
 });
 
-export const registerUser = async ({ name, email, password, role }) => {
+const createEmailTransporter = () => {
+  const smtpHost = process.env.SMTP_HOST || process.env.EMAIL_HOST;
+  const smtpPort = process.env.SMTP_PORT || process.env.EMAIL_PORT;
+  const smtpUser = process.env.SMTP_USER || process.env.EMAIL_USER;
+  const smtpPass = process.env.SMTP_PASS || process.env.EMAIL_PASSWORD;
+
+  if (!smtpHost || !smtpUser || !smtpPass) {
+    throw new ApiError(500, "Email SMTP is not configured");
+  }
+
+  return {
+    transporter: nodemailer.createTransport({
+      host: smtpHost,
+      port: Number(smtpPort) || 587,
+      secure: process.env.SMTP_SECURE === "true",
+      auth: { user: smtpUser, pass: smtpPass },
+    }),
+    smtpUser,
+  };
+};
+
+export const registerUser = async ({ name, email, password }) => {
   const existingUser = await User.findOne({ email });
-  if (existingUser) throw new ApiError(409, "An account with this email already exists");
-  // Elevated self-registration is deliberately opt-in for local development only.
-  const mayChooseRole = process.env.NODE_ENV !== "production";
-  const safeRole = mayChooseRole && ["student", "instructor", "admin"].includes(role) ? role : "student";
-  return User.create({ name, email, password, role: safeRole });
+
+  if (existingUser) {
+    throw new ApiError(409, "An account with this email already exists");
+  }
+
+  // Public signup always creates a Student account.
+  const otp = crypto.randomInt(100000, 1000000).toString();
+
+  const { transporter, smtpUser } = createEmailTransporter();
+
+  const user = await User.create({
+    name,
+    email,
+    password,
+    role: "student",
+    isEmailVerified: false,
+    emailOtp: crypto.createHash("sha256").update(otp).digest("hex"),
+    emailOtpExpires: new Date(Date.now() + 10 * 60 * 1000),
+  });
+
+  try {
+    await transporter.sendMail({
+      from: process.env.EMAIL_FROM || smtpUser,
+      to: email,
+      subject: "Verify your LMS account",
+      text: `Your LMS verification OTP is ${otp}. It expires in 10 minutes.`,
+    });
+  } catch (error) {
+    await User.deleteOne({ _id: user._id });
+    throw new ApiError(500, "Unable to send verification email. Please try again.");
+  }
+
+  return user;
 };
 
 export const authenticateUser = async ({ email, password }) => {
   const user = await User.findOne({ email }).select("+password");
   if (!user || !(await user.comparePassword(password))) {
-    throw new ApiError(401, "Invalid email or password");
+  throw new ApiError(401, "Invalid email or password");
+}
+
+if (!user.isEmailVerified) {
+  throw new ApiError(403, "Please verify your email before login");
+}
+  return user;
+};
+
+export const verifyEmailOtp = async ({ email, otp }) => {
+  const hashedOtp = crypto
+    .createHash("sha256")
+    .update(otp)
+    .digest("hex");
+
+  const user = await User.findOne({
+    email,
+    emailOtp: hashedOtp,
+    emailOtpExpires: { $gt: new Date() },
+    isEmailVerified: false,
+  }).select("+emailOtp +emailOtpExpires");
+
+  if (!user) {
+    throw new ApiError(400, "Invalid or expired OTP");
   }
+
+  user.isEmailVerified = true;
+  user.emailOtp = undefined;
+  user.emailOtpExpires = undefined;
+
+  await user.save();
+
   return user;
 };
 

@@ -10,6 +10,18 @@ const userSchema = new mongoose.Schema(
     role: { type: String, enum: ["student", "instructor", "admin"], default: "student" },
     avatar: { type: String, default: "" },
     bio: { type: String, default: "", maxlength: 1000 },
+      isEmailVerified: {
+     type: Boolean,
+     default: true,
+    },
+    emailOtp: {
+    type: String,
+    select: false,
+},
+   emailOtpExpires: {
+    type: Date,
+    select: false,
+},
     resetPasswordToken: { type: String, select: false },
     resetPasswordExpires: { type: Date, select: false },
   },

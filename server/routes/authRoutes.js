@@ -1,11 +1,19 @@
 import { Router } from "express";
-import { forgotPassword, getMe, login, logout, register, resetPasswordWithToken } from "../controllers/authController.js";
-import { protect } from "../middleware/auth.js";
+import {
+  forgotPassword,
+  getMe,
+  login,
+  logout,
+  register,
+  resetPasswordWithToken,
+  verifyEmail,
+} from "../controllers/authController.js";import { protect } from "../middleware/auth.js";
 import { forgotPasswordValidator, loginValidator, registerValidator, resetPasswordValidator } from "../validators/authValidators.js";
 
 const router = Router();
 
 router.post("/register", registerValidator, register);
+router.post("/verify-email", verifyEmail);
 router.post("/login", loginValidator, login);
 router.post("/logout", logout);
 router.get("/me", protect, getMe);
